@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead};
 use std::path::Path;
 
 // pub fn read_lines_vec(filename: &str) -> io::Result<Vec<String>> {

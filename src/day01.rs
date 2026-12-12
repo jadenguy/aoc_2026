@@ -1,5 +1,4 @@
 use crate::common;
-use std::env;
 
 /// Reads the contents of a file and returns a vector of lines.
 /// Panics if the file cannot be read.

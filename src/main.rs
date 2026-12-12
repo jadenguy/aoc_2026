@@ -1,8 +1,7 @@
-pub mod common;
-
+mod common;
 mod day01;
 
 fn main() {
-    println!("Hello, world!");
-    day01::main();
+    // Pass the input file path to day01
+    day01::main("./data/input01.txt");
 }

@@ -29,14 +29,10 @@ fn rearrange(line_res: &str) -> String {
         let r = chars.remove(pos);
         chars.insert(0, r);
     }
-    // Debug: print the current chars order
-    println!("chars order: {:?}", chars);
 
     for color in chars {
         let count = *color_frequency.entry(color).or_insert(0);
-        println!("{} {}", count, color);
         for _ in 0..count {
-            println!(" add {}", color);
             result.push(color);
         }
     }
@@ -83,6 +79,18 @@ mod tests {
     #[test]
     fn check_reprogram_example_one() {
         assert_eq!(process_program(&rearrange("rybryb")), 32);
+    }
+    #[test]
+    fn check_reprogram_example_two() {
+        assert_eq!(process_program(&rearrange("vrvbvg")), 33);
+    }
+    #[test]
+    fn check_reprogram_example_three() {
+        assert_eq!(process_program(&rearrange("groovyyoyo")), 55);
+    }
+    #[test]
+    fn check_reprogram_example_four() {
+        assert_eq!(process_program(&rearrange("roygbvroygbvroygbv")), 103);
     }
     #[test]
     fn process_program_example_one() {

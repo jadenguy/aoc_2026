@@ -16,6 +16,9 @@ pub fn process(filename: &str) -> io::Result<i64> {
             *x.entry(num).or_insert(0) += 1;
         }
     }
+    let mut vec: Vec<(i64, usize)> = x.into_iter().collect();
+    vec.sort_by_key(|&(k, v)| std::cmp::Reverse(v));
+    let _y: Vec<_> = vec.iter().take(3).cloned().collect();
 
     Ok(0)
 }

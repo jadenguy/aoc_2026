@@ -1,33 +1,32 @@
-use std::io;
+use std::{collections::HashMap, io};
 
 use crate::common;
 
-// Returns a vector of keys sorted by their count. If ascending is true, lowest counts first.
-pub fn get_sorted_keys(filename: &str, ascending: bool) -> io::Result<Vec<i64>> {
-    let mut counts: std::collections::HashMap<i64, usize> = std::collections::HashMap::new();
+pub fn build_counts(filename: &str) -> io::Result<HashMap<i64, usize>> {
+    let mut counts = HashMap::new();
     for line_res in common::read_lines(filename)? {
         let line = line_res?;
         if let Ok(num) = line.trim().parse::<i64>() {
             *counts.entry(num).or_insert(0) += 1;
         }
     }
-    let mut vec: Vec<(i64, usize)> = counts.into_iter().collect();
-    if ascending {
-        vec.sort_by_key(|&(_, v)| v);
-    } else {
-        vec.sort_by_key(|&(_, v)| std::cmp::Reverse(v));
-    }
-    Ok(vec.iter().map(|&(k, _)| k).collect())
+    Ok(counts)
 }
 
 pub fn top_product(filename: &str) -> io::Result<i64> {
-    let keys = get_sorted_keys(filename, false)?;
-    Ok(keys.iter().take(3).cloned().product())
+    let counts = build_counts(filename)?;
+    let mut vec: Vec<(i64, usize)> = counts.into_iter().collect();
+    vec.sort_by_key(|&(_, v)| std::cmp::Reverse(v));
+    let product: i64 = vec.iter().take(3).map(|&(k, _)| k).product();
+    Ok(product)
 }
 
 pub fn rare_product(filename: &str) -> io::Result<i64> {
-    let keys = get_sorted_keys(filename, true)?;
-    Ok(keys.iter().take(3).cloned().product())
+    let counts = build_counts(filename)?;
+    let mut vec: Vec<(i64, usize)> = counts.into_iter().collect();
+    vec.sort_by_key(|&(_, v)| v);
+    let product: i64 = vec.iter().take(3).map(|&(k, _)| k).product();
+    Ok(product)
 }
 
 pub fn main(filename: &str) {

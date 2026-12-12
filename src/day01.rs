@@ -9,14 +9,14 @@ pub fn main(filename: &str) {
     );
 }
 pub fn process(filename: &str) -> io::Result<i64> {
-    let mut x: std::collections::HashMap<i64, usize> = std::collections::HashMap::new();
+    let mut key_frequency: std::collections::HashMap<i64, usize> = std::collections::HashMap::new();
     for line_res in common::read_lines(filename)? {
         let line = line_res?;
         if let Ok(num) = line.trim().parse::<i64>() {
-            *x.entry(num).or_insert(0) += 1;
+            *key_frequency.entry(num).or_insert(0) += 1;
         }
     }
-    let mut vec: Vec<(i64, usize)> = x.into_iter().collect();
+    let mut vec: Vec<(i64, usize)> = key_frequency.into_iter().collect();
     vec.sort_by_key(|&(_, v)| std::cmp::Reverse(v));
     let top_three: Vec<(i64, usize)> = vec.iter().take(3).cloned().collect();
 

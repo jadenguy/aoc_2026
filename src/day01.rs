@@ -17,10 +17,11 @@ pub fn process(filename: &str) -> io::Result<i64> {
         }
     }
     let mut vec: Vec<(i64, usize)> = x.into_iter().collect();
-    vec.sort_by_key(|&(k, v)| std::cmp::Reverse(v));
-    let _y: Vec<_> = vec.iter().take(3).cloned().collect();
+    vec.sort_by_key(|&(_, v)| std::cmp::Reverse(v));
+    let top_three: Vec<(i64, usize)> = vec.iter().take(3).cloned().collect();
 
-    Ok(0)
+    let product: i64 = top_three.iter().map(|&(k, _)| k).product();
+    Ok(product)
 }
 
 #[cfg(test)]

@@ -1,30 +1,32 @@
+use std::io;
+
 use crate::common;
 
-/// Reads the contents of a file and returns a vector of lines.
-/// Panics if the file cannot be read.
-pub fn read_file(filename: &str) -> Vec<String> {
-    common::read_lines(filename)
-        .expect("Failed to read file")
-        .map(|res| res.unwrap_or_default())
-        .collect()
-}
-
-/// Reads a file and prints each line.
 pub fn main(filename: &str) {
-    let lines = read_file(filename);
-    for line in lines {
-        println!("{}", line);
+    println!(
+        "Process Result {}",
+        process(filename).expect("File read error")
+    );
+}
+pub fn process(filename: &str) -> io::Result<i64> {
+    let mut x: std::collections::HashMap<i64, usize> = std::collections::HashMap::new();
+    for line_res in common::read_lines(filename)? {
+        let line = line_res?;
+        if let Ok(num) = line.trim().parse::<i64>() {
+            *x.entry(num).or_insert(0) += 1;
+        }
     }
+
+    Ok(0)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::day01::*;
 
     #[test]
-    fn test_read_test01() {
-        let lines = read_file("./data/test01.txt");
-        assert!(!lines.is_empty(), "test01.txt should not be empty");
-        assert_eq!(lines[0], "57", "first line should be 57");
+    fn test_process() {
+        let result = process("./data/test01.txt").expect("process failed");
+        assert_eq!(result, 186276);
     }
 }

@@ -42,7 +42,7 @@ pub fn main(filename: &str) {
 
 #[cfg(test)]
 mod tests {
-    use crate::day01::*;
+    use super::*;
 
     #[test]
     fn common_keys_test() {

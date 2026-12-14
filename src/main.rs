@@ -6,8 +6,8 @@ mod day04;
 
 fn main() {
     // Pass the input file path to day01
-    // day01::main("./data/input01.txt");
-    // day02::main("./data/input02.txt");
-    // day03::main("./data/input03.txt");
+    day01::main("./data/input01.txt");
+    day02::main("./data/input02.txt");
+    day03::main("./data/input03.txt");
     day04::main("./data/input04.txt");
 }

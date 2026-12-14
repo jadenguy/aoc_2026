@@ -29,31 +29,35 @@ pub fn p2(filename: &str) -> io::Result<usize> {
 fn find_all_squares(parse_results: ParseResults) -> usize {
     let mut result = 0;
     let positions = parse_results.positions;
-    let side_length = parse_results.side_length;
     let mut candidates: HashSet<Position> = HashSet::new();
     for top_left in &positions {
-        for row_offset in 0..side_length - top_left.row {
-            for column_offset in 1..side_length - top_left.column {
-                candidates.clear();
-                let top_right = Position {
-                    row: top_left.row + row_offset,
-                    column: top_left.column + column_offset,
-                };
-                candidates.insert(top_right);
+        let top_rights: Vec<Position> = positions
+            .iter()
+            .filter(|tr| tr.row >= top_left.row && tr.column > top_left.column)
+            .map(|&p| p.clone())
+            .collect();
+        for top_right in top_rights {
+            let row_offset = top_right.row - top_left.row;
+            let column_offset = top_right.column - top_left.column;
+            candidates.clear();
+            let top_right = Position {
+                row: top_left.row + row_offset,
+                column: top_left.column + column_offset,
+            };
+            candidates.insert(top_right);
 
-                let bottom_left = Position {
-                    row: top_left.row + column_offset,
-                    column: top_left.column - row_offset,
-                };
-                candidates.insert(bottom_left);
-                let bottom_right = Position {
-                    row: top_left.row + column_offset + row_offset,
-                    column: top_left.column - row_offset + column_offset,
-                };
-                candidates.insert(bottom_right);
-                if positions.is_superset(&candidates) {
-                    result += 1;
-                }
+            let bottom_left = Position {
+                row: top_left.row + column_offset,
+                column: top_left.column - row_offset,
+            };
+            candidates.insert(bottom_left);
+            let bottom_right = Position {
+                row: top_left.row + column_offset + row_offset,
+                column: top_left.column - row_offset + column_offset,
+            };
+            candidates.insert(bottom_right);
+            if positions.is_superset(&candidates) {
+                result += 1;
             }
         }
     }
@@ -73,25 +77,30 @@ struct ParseResults {
 fn find_orthogonal_squares(parse_results: ParseResults) -> usize {
     let mut result = 0;
     let positions = parse_results.positions;
-    let side_length = parse_results.side_length;
     let mut candidates: HashSet<Position> = HashSet::new();
     for top_left in &positions {
-        for offset in 1..side_length - std::cmp::max(top_left.row, top_left.column) {
-            let row = top_left.row + offset;
-            let column = top_left.column + offset;
+        let top_rights: Vec<Position> = positions
+            .iter()
+            .filter(|tr| tr.row == top_left.row && tr.column > top_left.column)
+            .map(|&p| p.clone())
+            .collect();
+        for top_right in top_rights {
             candidates.clear();
+            let offset = top_right.column - top_left.column;
             // top_right
-            candidates.insert(Position {
-                row,
-                column: top_left.column,
-            });
+            candidates.insert(top_right);
+
             // bottom_left
             candidates.insert(Position {
-                row: top_left.row,
-                column,
+                row: top_left.row + offset,
+                column: top_left.column,
             });
+
             // bottom_right
-            candidates.insert(Position { row, column });
+            candidates.insert(Position {
+                row: top_right.row + offset,
+                column: top_right.column,
+            });
 
             if positions.is_superset(&candidates) {
                 result += 1;

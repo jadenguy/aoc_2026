@@ -6,7 +6,6 @@ pub fn main(filename: &str) {
     println!("Day 3 part 1: {}", p1(filename).expect("File read error"));
     println!("Day 3 part 2: {}", p2(filename).expect("File read error"));
 }
-
 pub fn p1(filename: &str) -> io::Result<usize> {
     let data: Vec<String> = common::read_lines(filename)
         .expect("test data missing")
@@ -21,96 +20,16 @@ pub fn p2(filename: &str) -> io::Result<usize> {
         .expect("test data missing")
         .map(|line| line.unwrap().trim().to_string())
         .collect();
-    let parse = parse(data);
-    let result = find_all_squares(parse);
+    let positions = parse(data);
+    let result = find_all_squares(positions);
     Ok(result)
-}
-
-fn find_all_squares(parse_results: ParseResults) -> usize {
-    let mut result = 0;
-    let positions = parse_results.positions;
-    let mut candidates: HashSet<Position> = HashSet::new();
-    for top_left in &positions {
-        let top_rights: Vec<Position> = positions
-            .iter()
-            .filter(|tr| tr.row >= top_left.row && tr.column > top_left.column)
-            .map(|&p| p.clone())
-            .collect();
-        for top_right in top_rights {
-            let row_offset = top_right.row - top_left.row;
-            let column_offset = top_right.column - top_left.column;
-            candidates.clear();
-            let top_right = Position {
-                row: top_left.row + row_offset,
-                column: top_left.column + column_offset,
-            };
-            candidates.insert(top_right);
-
-            let bottom_left = Position {
-                row: top_left.row + column_offset,
-                column: top_left.column - row_offset,
-            };
-            candidates.insert(bottom_left);
-            let bottom_right = Position {
-                row: top_left.row + column_offset + row_offset,
-                column: top_left.column - row_offset + column_offset,
-            };
-            candidates.insert(bottom_right);
-            if positions.is_superset(&candidates) {
-                result += 1;
-            }
-        }
-    }
-    result
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Position {
     row: i64,
     column: i64,
 }
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct ParseResults {
-    positions: HashSet<Position>,
-    side_length: i64,
-}
-fn find_orthogonal_squares(parse_results: ParseResults) -> usize {
-    let mut result = 0;
-    let positions = parse_results.positions;
-    let mut candidates: HashSet<Position> = HashSet::new();
-    for top_left in &positions {
-        let top_rights: Vec<Position> = positions
-            .iter()
-            .filter(|tr| tr.row == top_left.row && tr.column > top_left.column)
-            .map(|&p| p.clone())
-            .collect();
-        for top_right in top_rights {
-            candidates.clear();
-            let offset = top_right.column - top_left.column;
-            // top_right
-            candidates.insert(top_right);
-
-            // bottom_left
-            candidates.insert(Position {
-                row: top_left.row + offset,
-                column: top_left.column,
-            });
-
-            // bottom_right
-            candidates.insert(Position {
-                row: top_right.row + offset,
-                column: top_right.column,
-            });
-
-            if positions.is_superset(&candidates) {
-                result += 1;
-            }
-        }
-    }
-    result
-}
-
-fn parse(data: Vec<String>) -> ParseResults {
+fn parse(data: Vec<String>) -> HashSet<Position> {
     let mut positions: HashSet<Position> = HashSet::new();
     let mut side_length: i64 = 0;
     let mut row = 0;
@@ -131,10 +50,75 @@ fn parse(data: Vec<String>) -> ParseResults {
         row += 1;
         column = 0;
     }
-    ParseResults {
-        positions,
-        side_length,
+    positions
+}
+fn find_orthogonal_squares(positions: HashSet<Position>) -> usize {
+    let mut result = 0;
+    let mut candidates: HashSet<Position> = HashSet::new();
+    for top_left in &positions {
+        // a search is faster than a problem space walk
+        let top_rights: Vec<Position> = positions
+            .iter()
+            .filter(|tr| tr.row == top_left.row && tr.column > top_left.column)
+            .map(|&p| p.clone())
+            .collect();
+        for top_right in top_rights {
+            candidates.clear();
+            // top_right
+            candidates.insert(top_right);
+            // squares are offset by row and column equally
+            let row_offset = top_right.column - top_left.column;
+            // bottom_left
+            candidates.insert(Position {
+                row: top_left.row + row_offset,
+                column: top_left.column,
+            });
+            // bottom_right
+            candidates.insert(Position {
+                row: top_right.row + row_offset,
+                column: top_right.column,
+            });
+            if positions.is_superset(&candidates) {
+                result += 1;
+            }
+        }
     }
+    result
+}
+fn find_all_squares(positions: HashSet<Position>) -> usize {
+    let mut result = 0;
+    let mut candidates: HashSet<Position> = HashSet::new();
+    for top_left in &positions {
+        let top_rights: Vec<Position> = positions
+            .iter()
+            .filter(|tr| tr.row >= top_left.row && tr.column > top_left.column)
+            .map(|&p| p.clone())
+            .collect();
+        for top_right in top_rights {
+            let row_offset = top_right.row - top_left.row;
+            let column_offset = top_right.column - top_left.column;
+            candidates.clear();
+            let top_right = Position {
+                row: top_left.row + row_offset,
+                column: top_left.column + column_offset,
+            };
+            candidates.insert(top_right);
+            let bottom_left = Position {
+                row: top_left.row + column_offset,
+                column: top_left.column - row_offset,
+            };
+            candidates.insert(bottom_left);
+            let bottom_right = Position {
+                row: top_left.row + column_offset + row_offset,
+                column: top_left.column - row_offset + column_offset,
+            };
+            candidates.insert(bottom_right);
+            if positions.is_superset(&candidates) {
+                result += 1;
+            }
+        }
+    }
+    result
 }
 
 #[cfg(test)]

@@ -6,16 +6,46 @@ use crate::common;
 
 pub fn main(filename: &str) {
     println!("Day 5 part 1: {}", p1(filename).expect("File read error"));
-    // println!("Day 5 part 2: {}", p2(filename).expect("File read error"));
+    println!("Day 5 part 2: {}", p2(filename).expect("File read error"));
 }
 pub fn p1(filename: &str) -> io::Result<usize> {
-    let sum: usize = common::read_lines(filename)
+    Ok(get_data(filename)
+        .map(|a| find_possible_numbers_in_three_presses(&a))
+        .sum())
+}
+
+pub fn p2(filename: &str) -> io::Result<usize> {
+    Ok(get_data(filename)
+        .map(|a| find_possible_numbers_under_four_digits(&a))
+        .sum())
+}
+fn get_data(
+    filename: &str,
+) -> std::iter::Map<
+    std::iter::Take<io::Lines<io::BufReader<std::fs::File>>>,
+    impl FnMut(Result<String, io::Error>) -> String,
+> {
+    common::read_lines(filename)
         .expect("test data missing")
         .take(1)
         .map(|line| line.unwrap().trim().to_string())
-        .map(|a| find_possible_numbers(&a))
-        .sum();
-    Ok(sum)
+}
+
+fn find_possible_numbers_under_four_digits(button_definitions: &str) -> usize {
+    let buttons: Vec<ButtonDefs> = parse_button_set(button_definitions);
+    let mut found_values: HashSet<usize> = HashSet::new();
+    let mut values_to_check: Vec<usize> = vec![];
+    values_to_check.push(0);
+    while let Some(v) = values_to_check.pop() {
+        for button in &buttons {
+            let result = apply(button, v);
+            if !found_values.contains(&result) && result < 10_000 {
+                values_to_check.push(result);
+                found_values.insert(result);
+            }
+        }
+    }
+    found_values.iter().sum()
 }
 // Represents button actions for the calculator.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Copy)]
@@ -28,7 +58,7 @@ pub enum ButtonDefs {
     Oct,
 }
 
-fn find_possible_numbers(button_definitions: &str) -> usize {
+fn find_possible_numbers_in_three_presses(button_definitions: &str) -> usize {
     let buttons: Vec<ButtonDefs> = parse_button_set(button_definitions);
     let mut found_values: HashSet<usize> = HashSet::new();
     let mut values_to_check: HashSet<usize> = HashSet::new();
@@ -164,6 +194,11 @@ mod tests_p1 {
     #[test]
     fn process_program_example_one() {
         const PATTERN: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
-        assert_eq!(find_possible_numbers(PATTERN), 4268);
+        assert_eq!(find_possible_numbers_in_three_presses(PATTERN), 4268);
+    }
+    #[test]
+    fn process_program_example_two() {
+        const PATTERN: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+        assert_eq!(find_possible_numbers_under_four_digits(PATTERN), 35332647);
     }
 }

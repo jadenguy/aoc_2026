@@ -1,4 +1,7 @@
-use std::io;
+use std::{
+    collections::{HashMap, HashSet},
+    io,
+};
 
 use regex::Regex;
 
@@ -18,7 +21,7 @@ pub fn p1(filename: &str) -> io::Result<usize> {
     Ok(sum)
 }
 // Represents button actions for the calculator.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Copy)]
 pub enum ButtonDefs {
     Append(usize),
     Replace(usize, usize),
@@ -29,14 +32,48 @@ pub enum ButtonDefs {
 }
 
 fn find_possible_numbers(button_definitions: &str) -> usize {
-    let buttons: Vec<ButtonDefs> = button_definitions.split(" ").map(|b| parse(b)).collect();
+    let buttons: Vec<ButtonDefs> = parse_button_set(button_definitions);
+    let mut found_values: HashMap<usize, HashMap<ButtonDefs, usize>> = HashMap::new();
+    let mut values_to_check: HashSet<usize> = HashSet::new();
+    values_to_check.insert(0);
+    for _i in 1..=3 {
+        println!("{} rounds", _i);
+        let mut values_to_check_next_round: HashSet<usize> = HashSet::new();
+        for v in &values_to_check {
+            println!(" checking {}", v);
+            for button in &buttons {
+                let result = apply(button, *v);
+                print!("  calculated {} from {:?} and {}", result, button, v);
+                if !found_values.contains_key(&result) {
+                    print!(" to check next round");
+                    found_values
+                        .entry(*v)
+                        .or_insert(HashMap::new())
+                        .insert(*button, result);
+                    values_to_check_next_round.insert(result);
+                }
+                println!();
+            }
+            println!("..{:?}", found_values.keys());
+        }
+        values_to_check = values_to_check_next_round;
+    }
+    for k in found_values.keys() {
+        values_to_check.insert(*k);
+    }
 
-    0
+    println!("{:?}", values_to_check);
+    values_to_check.iter().sum()
 }
 
-fn parse(button_string: &str) -> ButtonDefs {
-    // print!("{} ", button_string);
+fn parse_button_set(button_definitions: &str) -> Vec<ButtonDefs> {
+    button_definitions
+        .split(" ")
+        .map(|b| parse_button(b))
+        .collect()
+}
 
+fn parse_button(button_string: &str) -> ButtonDefs {
     if "[oct]" == button_string {
         return ButtonDefs::Oct;
     } else if "[bksp]" == button_string {
@@ -44,12 +81,10 @@ fn parse(button_string: &str) -> ButtonDefs {
     } else {
         let re = Regex::new(r"(\[[^\d]*)(\d*)[^\d]*(\d*)(\])").unwrap();
         if let Some(caps) = re.captures(button_string) {
-            // println!("{:?}", caps);
             let x = caps[2].parse::<usize>().unwrap();
 
             if let Ok(y) = caps[3].parse::<usize>() {
                 let ret = ButtonDefs::Replace(x, y);
-                // println!("{:?}", ret);
                 return ret;
             }
             let ret = match &caps[1] {
@@ -58,21 +93,78 @@ fn parse(button_string: &str) -> ButtonDefs {
                 "[/" => ButtonDefs::Divide(x),
                 _ => todo!("find missing definitions for {}", button_string),
             };
-            // println!("{:?}", ret);
             return ret;
         }
         todo!("find missing definitions for {}", button_string)
     }
 }
-
+fn apply(button: &ButtonDefs, value: usize) -> usize {
+    match button {
+        ButtonDefs::Append(n) => value * 10 + n,
+        ButtonDefs::Multiply(n) => value * n,
+        ButtonDefs::Divide(n) => value / n,
+        ButtonDefs::Replace(n, m) => value
+            .to_string()
+            .replace(&n.to_string(), &m.to_string())
+            .parse::<usize>()
+            .unwrap(),
+        ButtonDefs::Oct => format!("{:o}", value).parse::<usize>().unwrap(),
+        ButtonDefs::Backspace => value / 10,
+    }
+}
 #[cfg(test)]
 mod tests_p1 {
     use super::*;
+    #[test]
+    fn test_buttons() {
+        // button definitions:
+        // [A]: When pressed, appends A to the displayed value. (If the displayed value was 0, it is replaced with A instead.) So, if the screen currently shows 0, pushing [3] once would change the value to 3, and pushing it a second time would change the value to 33.
+        // [*A]: When pressed, multiplies the displayed value by A. If the screen currently shows 0, pushing [*11] once would leave the value as 0; if the screen currently shows 123, pushing [*11] would change the value to 1353.
+        // [/A]: When pressed, divides the displayed value by A, rounded down. If the screen currently shows 118, pushing [/7] would change the value to 16; pushing [/7] again would change the value to 2.
+        // [A->B]: When pressed, replaces all instances of A in the displayed value with B. If the screen currently shows 101, pushing [1->8] would change the value to 808. If the screen currently shows 0, pushing [0->8] would change the value to 8.
+        // [oct]: When pressed, replaces the displayed value with the digits of its octal representation. If the screen currently shows 123, pushing [oct] would change the value to 173; pushing [oct] a second time would change the value to 255.
+        // [bksp]: When pressed, removes the rightmost digit of the displayed value. (If the displayed value only had one digit, the value becomes 0 instead.) If the screen currently shows 26, pushing [bksp] would change the value to 2; pushing [bksp] a second time would change the value to 0, and pushing [bksp] again would leave the value as 0.
 
+        // let buttons = vec![
+        //     ButtonDefs::Append(9),
+        //     ButtonDefs::Multiply(9),
+        //     ButtonDefs::Divide(2),
+        //     ButtonDefs::Replace(1, 9),
+        //     ButtonDefs::Oct,
+        //     ButtonDefs::Backspace,
+        // ];
+
+        assert_eq!(apply(&ButtonDefs::Append(9), 0), 9);
+        assert_eq!(apply(&ButtonDefs::Append(9), 9), 99);
+        assert_eq!(apply(&ButtonDefs::Append(9), 8), 89);
+
+        assert_eq!(apply(&ButtonDefs::Multiply(9), 0), 0);
+        assert_eq!(apply(&ButtonDefs::Multiply(9), 1), 9);
+        assert_eq!(apply(&ButtonDefs::Multiply(9), 9), 81);
+
+        assert_eq!(apply(&ButtonDefs::Divide(2), 3), 1);
+        assert_eq!(apply(&ButtonDefs::Divide(2), 3), 1);
+
+        assert_eq!(apply(&ButtonDefs::Replace(2, 3), 2), 3);
+
+        assert_eq!(apply(&ButtonDefs::Oct, 0), 0);
+        assert_eq!(apply(&ButtonDefs::Oct, 123), 173);
+        assert_eq!(apply(&ButtonDefs::Oct, 173), 255);
+
+        assert_eq!(apply(&ButtonDefs::Backspace, 89), 8);
+        assert_eq!(apply(&ButtonDefs::Backspace, 8), 0);
+        assert_eq!(apply(&ButtonDefs::Backspace, 0), 0);
+    }
     #[test]
     fn test_parse() {
+        const PATTERN: &str = "[10]";
+
+        assert_eq!(parse_button(PATTERN), ButtonDefs::Append(10));
+    }
+    #[test]
+    fn test_parse_set() {
         const PATTERN: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
-        let buttons: Vec<ButtonDefs> = PATTERN.split(" ").map(|b| parse(b)).collect();
+        let buttons: Vec<ButtonDefs> = parse_button_set(PATTERN);
 
         assert_eq!(
             buttons,

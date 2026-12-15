@@ -1,7 +1,4 @@
-use std::{
-    collections::{HashMap, HashSet},
-    io,
-};
+use std::{collections::HashSet, io};
 
 use regex::Regex;
 
@@ -33,37 +30,23 @@ pub enum ButtonDefs {
 
 fn find_possible_numbers(button_definitions: &str) -> usize {
     let buttons: Vec<ButtonDefs> = parse_button_set(button_definitions);
-    let mut found_values: HashMap<usize, HashMap<ButtonDefs, usize>> = HashMap::new();
+    let mut found_values: HashSet<usize> = HashSet::new();
     let mut values_to_check: HashSet<usize> = HashSet::new();
     values_to_check.insert(0);
     for _i in 1..=3 {
-        println!("{} rounds", _i);
         let mut values_to_check_next_round: HashSet<usize> = HashSet::new();
         for v in &values_to_check {
-            println!(" checking {}", v);
             for button in &buttons {
                 let result = apply(button, *v);
-                print!("  calculated {} from {:?} and {}", result, button, v);
-                if !found_values.contains_key(&result) {
-                    print!(" to check next round");
-                    found_values
-                        .entry(*v)
-                        .or_insert(HashMap::new())
-                        .insert(*button, result);
+                if !found_values.contains(&result) {
                     values_to_check_next_round.insert(result);
                 }
-                println!();
+                found_values.insert(result);
             }
-            println!("..{:?}", found_values.keys());
         }
         values_to_check = values_to_check_next_round;
     }
-    for k in found_values.keys() {
-        values_to_check.insert(*k);
-    }
-
-    println!("{:?}", values_to_check);
-    values_to_check.iter().sum()
+    found_values.iter().sum()
 }
 
 fn parse_button_set(button_definitions: &str) -> Vec<ButtonDefs> {

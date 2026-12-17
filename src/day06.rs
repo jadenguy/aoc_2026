@@ -1,4 +1,7 @@
-use std::{collections::HashMap, io};
+use std::{
+    collections::{HashMap, HashSet},
+    io,
+};
 
 use regex::Regex;
 
@@ -11,35 +14,69 @@ pub fn main(filename: &str) {
 pub fn p1(filename: &str) -> io::Result<usize> {
     let data: Vec<String> = common::read_lines(filename)?.map(|l| l.unwrap()).collect();
     let node_map = parse(data);
-    let result = find_center(node_map);
+    let result = find_center_of_square_network(node_map);
     Ok(result)
 }
-
 pub fn p2(filename: &str) -> io::Result<usize> {
+    println!("{}", filename);
     Ok(0)
 }
-struct Node(usize);
-fn parse(input: Vec<String>) -> HashMap<Node, Vec<Node>> {
-    let ret: HashMap<Node, Vec<Node>> = HashMap::new();
-    let re = Regex::new(r"^(\d*)->((\d*),(,*))+$").unwrap();
+fn parse(input: Vec<String>) -> HashMap<usize, Vec<usize>> {
+    let regex = Regex::new(r"^(.+)-(.*)$").unwrap();
+    let mut ret: HashMap<usize, Vec<usize>> = HashMap::new();
     for line in input {
-        if let Some(caps) = re.captures(&line) {
-            let targets: Vec<usize> = caps
-                .iter()
-                .skip(2)
-                .map_while(|Some(n)| n.parse::<usize>().unwrap())
-                .collect();
+        if let Some(caps) = regex.captures(&line) {
+            let source = caps[1].parse::<usize>().unwrap();
+            let targets = caps[2].split(",").map(|l| l.parse::<usize>().unwrap());
+            ret.entry(source).or_insert(targets.collect());
+        } else {
+            panic!("regex failed")
+        }
+    }
+    ret
+}
+fn find_center_of_square_network(data: HashMap<usize, Vec<usize>>) -> usize {
+    let mut nodes: HashMap<usize, Vec<usize>> = HashMap::new();
+    for entry in data {
+        let key = entry.0;
+        let values = entry.1;
+        println!("{}:{:?}", key, values);
+        for value in values {
+            nodes.entry(key).or_insert(vec![]).push(value);
+            nodes.entry(value).or_insert(vec![]).push(key);
+        }
+    }
+    // because it's a square and i have a full set of connections, i can search
+    // every child node from a bredth first search, adding a path count score to
+    // find the cell with the most paths for the generation, and check that the
+    // generation is the sqrt of the node count.
+    let node_count = nodes.iter().count();
+    let corners: Vec<usize> = nodes
+        .into_iter()
+        .filter(|e| e.1.len() == 2)
+        .map(|e| e.0)
+        .collect();
+    println!("corners {:?}", corners);
+    let mut check: HashMap<usize, usize> = HashMap::new();
+    let a_corner = corners.first().unwrap();
+    check.insert(*a_corner, 1);
+    let mut generation_size = 1;
+    let mut best = a_corner;
+    while generation_size * generation_size < node_count {
+        let mut check_next: HashMap<usize, usize> = HashMap::new();
+        for node in check {
+            let &items = &nodes[&node.0];
+            for child in items {
+                let weight: usize = check_next.entry(child).or_insert(0).to_owned();
+                check_next.insert(child, weight + node.1);
+            }
         }
     }
 
-    ret
-}
-fn find_center(data: HashMap<Node, Vec<Node>>) -> usize {
-    todo!()
+    0
 }
 #[cfg(test)]
 mod tests_p1 {
-
     use super::*;
     #[test]
     fn process_program_example_one() {
@@ -48,7 +85,7 @@ mod tests_p1 {
             .map(|l| l.unwrap())
             .collect();
         let node_map = parse(data);
-        let result = find_center(node_map);
+        let result = find_center_of_square_network(node_map);
         assert_eq!(result, 6);
     }
 }

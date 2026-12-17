@@ -52,25 +52,32 @@ fn find_center_of_square_network(data: HashMap<usize, Vec<usize>>) -> usize {
     // generation is the sqrt of the node count.
     let node_count = nodes.iter().count();
     let corners: Vec<usize> = nodes
-        .into_iter()
+        .iter()
         .filter(|e| e.1.len() == 2)
-        .map(|e| e.0)
+        .map(|e| *e.0)
         .collect();
     println!("corners {:?}", corners);
     let mut check: HashMap<usize, usize> = HashMap::new();
     let a_corner = corners.first().unwrap();
     check.insert(*a_corner, 1);
-    let mut generation_size = 1;
-    let mut best = a_corner;
+    let mut generation_size = 1usize;
+    let mut best = (a_corner, 1usize);
     while generation_size * generation_size < node_count {
         let mut check_next: HashMap<usize, usize> = HashMap::new();
-        for node in check {
-            let &items = &nodes[&node.0];
+        for node in &check {
+            let items = &nodes[&node.0];
             for child in items {
-                let weight: usize = check_next.entry(child).or_insert(0).to_owned();
-                check_next.insert(child, weight + node.1);
+                let weight: usize = check_next.entry(*child).or_insert(0).to_owned();
+                let child_weight = weight + node.1;
+                if child_weight > best.1 {
+                    best = (child, child_weight)
+                }
+                check_next.insert(*child, child_weight);
             }
         }
+        generation_size = check_next.iter().count();
+        check = check_next;
+        println!()
     }
 
     0

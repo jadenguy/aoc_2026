@@ -17,9 +17,10 @@ pub fn p1(filename: &str) -> io::Result<usize> {
     let result = find_center_of_square_network(node_map);
     Ok(result)
 }
-pub fn p2(filename: &str) -> io::Result<usize> {
-    println!("{}", filename);
-    Ok(0)
+pub fn p2(_filename: &str) -> io::Result<usize> {
+    todo!("d6p2");
+    // println!("{}", filename);
+    // Ok(0)
 }
 fn parse(input: Vec<String>) -> HashMap<usize, Vec<usize>> {
     let regex = Regex::new(r"^(.+)-(.*)$").unwrap();
@@ -40,7 +41,7 @@ fn find_center_of_square_network(data: HashMap<usize, Vec<usize>>) -> usize {
     for entry in data {
         let key = entry.0;
         let values = entry.1;
-        println!("{}:{:?}", key, values);
+        // println!("{}:{:?}", key, values);
         for value in values {
             nodes.entry(key).or_insert(vec![]).push(value);
             nodes.entry(value).or_insert(vec![]).push(key);
@@ -56,17 +57,25 @@ fn find_center_of_square_network(data: HashMap<usize, Vec<usize>>) -> usize {
         .filter(|e| e.1.len() == 2)
         .map(|e| *e.0)
         .collect();
-    println!("corners {:?}", corners);
+    // println!("corners {:?}", corners);
     let mut check: HashMap<usize, usize> = HashMap::new();
     let a_corner = corners.first().unwrap();
     check.insert(*a_corner, 1);
+    let mut seen: HashSet<usize> = HashSet::new();
     let mut generation_size = 1usize;
     let mut best = (a_corner, 1usize);
+
     while generation_size * generation_size < node_count {
         let mut check_next: HashMap<usize, usize> = HashMap::new();
         for node in &check {
-            let items = &nodes[&node.0];
-            for child in items {
+            let parent = node.0;
+            seen.insert(*parent);
+            let children = &nodes[parent];
+            'chil: for child in children {
+                if seen.contains(child) {
+                    continue 'chil;
+                }
+                // println!("{} from {}", child, parent);
                 let weight: usize = check_next.entry(*child).or_insert(0).to_owned();
                 let child_weight = weight + node.1;
                 if child_weight > best.1 {
@@ -77,10 +86,9 @@ fn find_center_of_square_network(data: HashMap<usize, Vec<usize>>) -> usize {
         }
         generation_size = check_next.iter().count();
         check = check_next;
-        println!()
+        // println!("{} {:?}", generation_size, best)
     }
-
-    0
+    *best.0
 }
 #[cfg(test)]
 mod tests_p1 {

@@ -1,21 +1,11 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, VecDeque},
     io,
     ops::Add,
 };
 
-use regex::Regex;
-
-#[derive(Debug, PartialEq, Clone, Copy)]
-pub struct Coord(i64, i64);
-
-impl Add for Coord {
-    type Output = Self;
-    fn add(self, other: Self) -> Self {
-        Coord(self.0 + other.0, self.1 + other.1)
-    }
-}
 use crate::common;
+use regex::Regex;
 
 pub fn main(filename: &str) {
     println!("Day 6 part 1: {}", p1(filename).expect("File read error"));
@@ -114,7 +104,77 @@ fn generate_graph(data: HashMap<usize, Vec<usize>>) -> HashMap<usize, Vec<usize>
     graph
 }
 
-fn find_with_fixed(
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Hash)]
+pub struct Coord(pub i64, pub i64);
+
+impl Add for Coord {
+    type Output = Self;
+    fn add(self, other: Self) -> Self {
+        Coord(self.0 + other.0, self.1 + other.1)
+    }
+}
+
+impl Coord {
+    pub fn sub(self, other: Self) -> Self {
+        Coord(self.0 - other.0, self.1 - other.1)
+    }
+
+    pub fn add(self, other: Self) -> Self {
+        Coord(self.0 + other.0, self.1 + other.1)
+    }
+}
+
+/// Standard unweighted BFS shortest-path distances from `start`.
+fn bfs_distances(graph: &HashMap<usize, Vec<usize>>, start: usize) -> HashMap<usize, i64> {
+    let mut dist = HashMap::new();
+    let mut queue = VecDeque::new();
+
+    dist.insert(start, 0);
+    queue.push_back(start);
+
+    while let Some(curr) = queue.pop_front() {
+        let d = dist[&curr];
+        if let Some(neighbors) = graph.get(&curr) {
+            for &next in neighbors {
+                if !dist.contains_key(&next) {
+                    dist.insert(next, d + 1);
+                    queue.push_back(next);
+                }
+            }
+        }
+    }
+
+    dist
+}
+
+/// Compute grid coordinates from Manhattan distances to two adjacent corners
+/// `a = (0, 0)` and `b = (s, 0)` of an `(s + 1) x (s + 1)` square grid.
+fn coord_from_distances(d_a: i64, d_b: i64, s: i64) -> Coord {
+    let x = (d_a - d_b + s) / 2;
+    let y = (d_a + d_b - s) / 2;
+    Coord(x, y)
+}
+
+/// All 8 rigid symmetries (dihedral group D4) of `[0..=s] x [0..=s]`.
+fn transform_d4(p: Coord, s: i64, sym: u8) -> Coord {
+    let Coord(x, y) = p;
+    let (rx, ry) = match sym % 4 {
+        0 => (x, y),         // 0°
+        1 => (s - y, x),     // 90° CCW
+        2 => (s - x, s - y), // 180°
+        3 => (y, s - x),     // 270° CCW
+        _ => unreachable!(),
+    };
+    if sym >= 4 {
+        Coord(s - rx, ry) // horizontal reflection
+    } else {
+        Coord(rx, ry)
+    }
+}
+
+/// Finds `target_node`'s real `Coord` by matching three fixed anchors across
+/// all 8 D4 orientations of the reconstructed grid.
+pub fn find_with_fixed(
     node_map: HashMap<usize, Vec<usize>>,
     target_node: usize,
     first_fixed: (usize, Coord),
@@ -122,235 +182,65 @@ fn find_with_fixed(
     third_fixed: (usize, Coord),
 ) -> Coord {
     let graph = generate_graph(node_map);
+    let node_count = graph.len();
+    let side_length = (node_count as f64).sqrt().round() as i64;
+    assert_eq!(
+        side_length * side_length,
+        node_count as i64,
+        "Graph is not a square grid"
+    );
+    let s = side_length - 1;
 
-    let (side_length, dist_a, dist_b) = generate_distances(graph);
-    find_target_on_grid_with_fixed_points(
-        dist_a,
-        dist_b,
-        side_length,
-        target_node,
-        first_fixed,
-        second_fixed,
-        third_fixed,
-    )
-}
-
-fn generate_distances(
-    graph: HashMap<usize, Vec<usize>>,
-) -> (i64, HashMap<usize, i64>, HashMap<usize, i64>) {
-    // generate a graph
-    // because it's a square and i have a full set of connections, i can search
-    // every child node from a bredth first search from two corners, building
-    // a coordinate system at 45 off the original, which means unique coords per
-    // location. check every orientation once we have the grid set up
-    let node_count = graph.iter().count();
-    let mut corners: Vec<usize> = graph
+    // Pick a degree-2 corner `a`, then find an adjacent corner `b` at distance `s`.
+    let corner_a = *graph
         .iter()
-        .filter(|e| e.1.len() == 2)
-        .map(|e| *e.0)
-        .collect();
-    // println!("corners {:?}", corners);
-    let a_corner = corners.pop().unwrap();
-    let mut b_corner: usize = 0usize;
-    let mut side_length = 1;
-    let mut keep_going = true;
-    let mut check: HashMap<usize, usize> = HashMap::new();
-    let mut dist_a: HashMap<usize, i64> = HashMap::new();
-    let mut dist_b: HashMap<usize, i64> = HashMap::new();
-    dist_a.insert(a_corner, 0);
-    check.insert(a_corner, 0);
-    let mut seen: HashSet<usize> = HashSet::new();
-    seen.insert(a_corner);
-    let mut i: i64 = 0;
-    // println!("a: {}", a_corner);
-    // println!("    {:?}", dist_a);
-    while keep_going {
-        i += 1;
-        if ((i * i) as usize) == node_count {
-            let mut n: Vec<usize> = check
-                .iter()
-                .filter_map(|c| -> Option<usize> {
-                    if *c.1 == 1 {
-                        return Some(*c.0);
-                    } else {
-                        return None;
-                    }
-                })
-                .collect();
-            // println!("*****corners found {:?}", n);
-            b_corner = n.pop().unwrap();
-            side_length = i;
-        }
+        .find(|(_, neighbors)| neighbors.len() == 2)
+        .map(|(k, _)| k)
+        .expect("No corner node with degree 2 found");
 
-        let mut check_next: HashMap<usize, usize> = HashMap::new();
-        for node in &check {
-            let parent = node.0;
-            // println!(" checking {}", parent);
-            seen.insert(*parent);
-            let children = &graph[parent];
-            'chil: for child in children {
-                if seen.contains(child) {
-                    continue 'chil;
-                }
-                // println!("  child {}", child);
-                let count_times = check_next.entry(*child).or_insert(0);
+    let dist_a = bfs_distances(&graph, corner_a);
+    let corner_b = *graph
+        .iter()
+        .filter(|(k, neighbors)| neighbors.len() == 2 && **k != corner_a)
+        .find(|(k, _)| dist_a.get(k).copied() == Some(s))
+        .map(|(k, _)| k)
+        .expect("No adjacent corner at distance side_length - 1 found");
 
-                let parent_count = *count_times + 1;
-                dist_a.insert(*child, i);
-                check_next.insert(*child, parent_count);
-            }
-        }
-        check = check_next;
-        keep_going = check.len() > 1;
-        // println!("    {:?}", dist_a);
+    let dist_b = bfs_distances(&graph, corner_b);
+
+    // Precompute canonical grid coordinates for all nodes in the graph.
+    let mut grid_coords: HashMap<usize, Coord> = HashMap::with_capacity(node_count);
+    for &node in graph.keys() {
+        let da = dist_a[&node];
+        let db = dist_b[&node];
+        grid_coords.insert(node, coord_from_distances(da, db, s));
     }
-    keep_going = true;
-    i = 0;
-    check = HashMap::new();
-    check.insert(b_corner, 0);
-    dist_b.insert(b_corner, 0);
-    // println!("b: {}", b_corner);
-    // println!("    {:?}", dist_b);
-    seen.clear();
-    while keep_going {
-        i += 1;
 
-        let mut check_next: HashMap<usize, usize> = HashMap::new();
-        for node in &check {
-            let parent = node.0;
-            // println!(" checking {}", parent);
-            seen.insert(*parent);
-            let children = &graph[parent];
-            'chil: for child in children {
-                if seen.contains(child) {
-                    continue 'chil;
-                }
-                // println!("  child {}", child);
-                let count_times = check_next.entry(*child).or_insert(0);
+    let (id1, real1) = first_fixed;
+    let (id2, real2) = second_fixed;
+    let (id3, real3) = third_fixed;
 
-                let parent_count = *count_times + 1;
-                dist_b.insert(*child, i);
-                check_next.insert(*child, parent_count);
-            }
-        }
-        check = check_next;
-        keep_going = check.len() > 1;
-        // println!("    {:?}", dist_b);
-    }
-    (side_length, dist_a, dist_b)
-}
+    let g1_base = grid_coords[&id1];
+    let g2_base = grid_coords[&id2];
+    let g3_base = grid_coords[&id3];
+    let g_target_base = grid_coords[&target_node];
 
-fn find_target_on_grid_with_fixed_points(
-    dist_a: HashMap<usize, i64>,
-    dist_b: HashMap<usize, i64>,
-    side_length: i64,
-    target_node: usize,
-    first_fixed: (usize, Coord),
-    second_fixed: (usize, Coord),
-    third_fixed: (usize, Coord),
-) -> Coord {
-    let s = side_length - 1; //index
-    // assume a=(0,0) and b=(0,s) and s is the width of the square minus one
-    // point p=(pX,pY)
-    // manhattan distances from a and be are as follows:
-    // dA=pX+pY where aX=0 and aY=0
-    // dB=s-pX+pY where aX=s and aY=0
-    // for x we subtract db from da
-    // dA-dB=pX+pY-(s-pX+pY)
-    // dA-dB=2*pX-s
-    // (dA-dB+s)/2=pX
-    // for y we add db to da
-    // dA+dB=pX+pY+(s-pX+pY)
-    // dA+dB=2pY+s
-    // (dA+dB-s)/2=pY
-    for n in [-1, 1] {
-        for m in [-1, 1] {
-            if let Some(value) = fun_name(
-                target_node,
-                first_fixed,
-                second_fixed,
-                third_fixed,
-                n,
-                m,
-                s,
-                &dist_a,
-                &dist_b,
-            ) {
-                return value;
-            }
-            if let Some(value) = fun_name(
-                target_node,
-                first_fixed,
-                second_fixed,
-                third_fixed,
-                n,
-                m,
-                s,
-                &dist_b,
-                &dist_a,
-            ) {
-                return value;
-            }
+    for sym in 0..8u8 {
+        let g1 = transform_d4(g1_base, s, sym);
+        let g2 = transform_d4(g2_base, s, sym);
+        let g3 = transform_d4(g3_base, s, sym);
+
+        // real = origin + grid  =>  origin = real - grid
+        let origin = real1.sub(g1);
+
+        if origin.add(g2) == real2 && origin.add(g3) == real3 {
+            let g_target = transform_d4(g_target_base, s, sym);
+            return origin.add(g_target);
         }
     }
 
-    todo!("use on fixed point to get the offset of the grid in each of 8 configs");
-    // todo!("need to fix the an corners' location by finding three other points");
+    panic!("No D4 orientation matched all three fixed points");
 }
-
-fn fun_name(
-    target_node: usize,
-    first_fixed: (usize, Coord),
-    second_fixed: (usize, Coord),
-    third_fixed: (usize, Coord),
-    n: i64,
-    m: i64,
-    s: i64,
-    corner_a: &HashMap<usize, i64>,
-    corner_b: &HashMap<usize, i64>,
-) -> Option<Coord> {
-    let first_offset = coord_from_distances(
-        n * corner_a[&first_fixed.0],
-        m * corner_b[&first_fixed.0],
-        s,
-    );
-    let second_offset = coord_from_distances(
-        n * corner_a[&second_fixed.0],
-        m * corner_b[&second_fixed.0],
-        s,
-    );
-    let third_offset = coord_from_distances(
-        n * corner_a[&third_fixed.0],
-        m * corner_b[&third_fixed.0],
-        s,
-    );
-    let target_node_offset =
-        coord_from_distances(n * corner_a[&target_node], m * corner_b[&target_node], s);
-    println!(
-        "fixed {} at {:?}, {} at {:?}, {} at {:?}",
-        first_fixed.0, first_offset, second_fixed.0, second_offset, third_fixed.0, third_offset
-    );
-    println!(" target delta {:?}", target_node_offset);
-    let origin_coord: Coord = first_fixed.1.to_owned() + first_offset.to_owned();
-    let target_out = target_node_offset + origin_coord;
-    println!("   target real {:?}", target_out);
-    let second_coord = origin_coord + second_offset;
-    println!(
-        "    second coord {:?} compared to {:?}",
-        second_coord, second_fixed.1
-    );
-
-    if second_coord == second_fixed.1 {
-        return Some(target_out);
-    }
-    None
-}
-fn coord_from_distances(d_a: i64, d_b: i64, s: i64) -> Coord {
-    let x = (d_a - d_b + s) / 2;
-    let y = (d_a + d_b - s) / 2;
-    Coord(x, y)
-}
-
 #[cfg(test)]
 mod tests_p1 {
     use super::*;

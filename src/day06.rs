@@ -107,13 +107,6 @@ fn generate_graph(data: HashMap<usize, Vec<usize>>) -> HashMap<usize, Vec<usize>
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Hash)]
 pub struct Coord(pub i64, pub i64);
 
-impl Add for Coord {
-    type Output = Self;
-    fn add(self, other: Self) -> Self {
-        Coord(self.0 + other.0, self.1 + other.1)
-    }
-}
-
 impl Coord {
     pub fn sub(self, other: Self) -> Self {
         Coord(self.0 - other.0, self.1 - other.1)

@@ -67,29 +67,34 @@ fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
 fn process(instructions: HashMap<String, LocationData>, target: &str) -> Coord {
     let keys: Vec<String> = instructions.keys().map(|x| x.to_owned()).collect();
     // trying to resolve the whole table
-    let x = fun_name(instructions, target, keys);
-
-    x
+    let x = resolve_map(instructions, target, keys);
+    if let Located(result) = x[target] {
+        return result;
+    }
+    panic!()
 }
 
-fn fun_name(
+fn resolve_map(
     mut instructions: HashMap<String, LocationData>,
     target: &str,
     keys: Vec<String>,
-) -> Coord {
-    loop {
+) -> HashMap<String, LocationData> {
+    let mut keep_going = true;
+    while keep_going {
+        keep_going = false;
         for key in &keys {
             if let Some(v) = &instructions.get(key) {
                 match v {
-                    Located(result) => {
+                    Located(_) => {
                         if key == target {
-                            return result.to_owned();
+                            return instructions;
                         }
                     }
                     Delta(source_key, diff) => {
                         if let Some(value) = instructions.get(source_key)
                             && let LocationData::Located(source) = value
                         {
+                            keep_going = true;
                             let new_location = source.add(diff.to_owned());
 
                             instructions.insert(key.to_string(), Located(new_location));
@@ -101,6 +106,7 @@ fn fun_name(
                             && let LocationData::Located(a) = a_value
                             && let LocationData::Located(b) = b_value
                         {
+                            keep_going = true;
                             let new_location = a.add(b.to_owned()).divide(2);
                             instructions.insert(key.to_string(), Located(new_location));
                         }
@@ -109,6 +115,7 @@ fn fun_name(
             }
         }
     }
+    instructions
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

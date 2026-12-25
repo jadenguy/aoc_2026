@@ -1,7 +1,12 @@
-use std::io;
+use std::{collections::HashMap, io};
+
+use crate::day07::{
+    LocationData::{Between, Delta, Located},
+    coords::Coord,
+};
 pub mod coords;
 
-use crate::common;
+// use crate::common;
 pub fn main(filename: &str) {
     println!("Day 7 part 1: {}", p1(filename).expect("File read error"));
     println!("Day 7 part 2: {:?}", p2(filename).expect("File read error"));
@@ -12,30 +17,54 @@ pub fn p1(filename: &str) -> io::Result<usize> {
 pub fn p2(filename: &str) -> io::Result<usize> {
     todo!("day 7 p 2, {}", filename)
 }
-fn parse(input: Vec<String>) -> Vec<LocationData> {
+fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
     use regex::Regex;
-
-    let re_date = Regex::new(r"^\d{4}-\d{2}-\d{2}$").unwrap();
-    let re_time = Regex::new(r"^\d{2}:\d{2}$").unwrap();
-
-    for input in ["2026-12-24", "14:30", "hello"] {
-        match (re_date.is_match(input), re_time.is_match(input)) {
-            (true, _) => println!("{} is a date", input),
-            (_, true) => println!("{} is a time", input),
-            _ => println!("{} unknown", input),
+    let re = Regex::new(r"^(.+) is (.*)(from|between|at) (\w+)( and )*(.*)$").unwrap();
+    let mut ret: HashMap<String, LocationData> = HashMap::new();
+    for line in input {
+        println!("{line}");
+        if let Some(cap) = re.captures(&line) {
+            let l = match &cap[3] {
+                "at" => {
+                    let x = cap[4].parse::<i64>().unwrap();
+                    let y = cap[6].replace(",", "").parse::<i64>().unwrap();
+                    let coord = Coord(x, y);
+                    Located(coord)
+                }
+                "from" => {
+                    let z = cap[4].to_string();
+                    let coord_string: Vec<i64> = cap[2]
+                        .split(",")
+                        .map(|c| c.trim().replace("+", "").parse::<i64>().unwrap())
+                        .collect();
+                    let coord = Coord(coord_string[0], coord_string[1]);
+                    Delta(z, coord)
+                }
+                "between" => {
+                    let a = cap[4].to_string();
+                    let b = cap[6].to_string();
+                    Between(a, b)
+                }
+                _ => todo!("  missing location rule for {:?}", &cap[3]),
+            };
+            println!("{:?}", l);
+            ret.insert(cap[1].to_string(), l);
         }
     }
     todo!()
 }
 
-fn process(codes: Vec<LocationData>, key: &str) -> coords::Coord {
-    todo!()
+fn process(codes: HashMap<String, LocationData>, key: &str) -> Coord {
+    todo!("find the entry for shovel");
+    todo!("either ");
+    todo!();
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum LocationData {
-    Between(String, coords::Coord),
-    At(String, coords::Coord),
+    Located(Coord),
+    Between(String, String),
+    Delta(String, coords::Coord),
 }
 
 #[cfg(test)]

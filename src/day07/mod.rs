@@ -1,20 +1,31 @@
 use std::{collections::HashMap, io};
 
-use crate::day07::{
-    LocationData::{Between, Delta, Located},
-    coords::Coord,
+use crate::{
+    common,
+    day07::{
+        LocationData::{Between, Delta, Located},
+        coords::Coord,
+    },
 };
 pub mod coords;
 
 // use crate::common;
 pub fn main(filename: &str) {
-    println!("Day 7 part 1: {}", p1(filename).expect("File read error"));
-    println!("Day 7 part 2: {:?}", p2(filename).expect("File read error"));
+    let p1 = p1(filename).expect("File read error");
+    println!("Day 7 part 1: {},{}", p1.0, p1.1);
+    let p2 = p2(filename).expect("File read error");
+    println!("Day 7 part 2: {},{}", p2.0, p2.1);
 }
-pub fn p1(filename: &str) -> io::Result<usize> {
-    todo!("day 7 p 1, {}", filename)
+pub fn p1(filename: &str) -> io::Result<Coord> {
+    let input = common::read_lines(filename)
+        .expect("File read error")
+        .map(|l| l.unwrap().to_string())
+        .collect();
+    let codes = parse(input);
+    let results = process(codes, "SHOVEL");
+    Ok(results)
 }
-pub fn p2(filename: &str) -> io::Result<usize> {
+pub fn p2(filename: &str) -> io::Result<Coord> {
     todo!("day 7 p 2, {}", filename)
 }
 fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
@@ -22,7 +33,6 @@ fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
     let re = Regex::new(r"^(.+) is (.*)(from|between|at) (\w+)( and )*(.*)$").unwrap();
     let mut ret: HashMap<String, LocationData> = HashMap::new();
     for line in input {
-        println!("{line}");
         if let Some(cap) = re.captures(&line) {
             let l = match &cap[3] {
                 "at" => {
@@ -47,17 +57,58 @@ fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
                 }
                 _ => todo!("  missing location rule for {:?}", &cap[3]),
             };
-            println!("{:?}", l);
+
             ret.insert(cap[1].to_string(), l);
         }
     }
-    todo!()
+    ret
 }
 
-fn process(codes: HashMap<String, LocationData>, key: &str) -> Coord {
-    todo!("find the entry for shovel");
-    todo!("either ");
-    todo!();
+fn process(instructions: HashMap<String, LocationData>, target: &str) -> Coord {
+    let keys: Vec<String> = instructions.keys().map(|x| x.to_owned()).collect();
+    // trying to resolve the whole table
+    let x = fun_name(instructions, target, keys);
+
+    x
+}
+
+fn fun_name(
+    mut instructions: HashMap<String, LocationData>,
+    target: &str,
+    keys: Vec<String>,
+) -> Coord {
+    loop {
+        for key in &keys {
+            if let Some(v) = &instructions.get(key) {
+                match v {
+                    Located(result) => {
+                        if key == target {
+                            return result.to_owned();
+                        }
+                    }
+                    Delta(source_key, diff) => {
+                        if let Some(value) = instructions.get(source_key)
+                            && let LocationData::Located(source) = value
+                        {
+                            let new_location = source.add(diff.to_owned());
+
+                            instructions.insert(key.to_string(), Located(new_location));
+                        }
+                    }
+                    Between(relative_a, relative_b) => {
+                        if let Some(a_value) = instructions.get(relative_a)
+                            && let Some(b_value) = instructions.get(relative_b)
+                            && let LocationData::Located(a) = a_value
+                            && let LocationData::Located(b) = b_value
+                        {
+                            let new_location = a.add(b.to_owned()).divide(2);
+                            instructions.insert(key.to_string(), Located(new_location));
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

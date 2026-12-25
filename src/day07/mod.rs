@@ -1,4 +1,7 @@
-use std::{collections::HashMap, io};
+use std::{
+    collections::{HashMap, HashSet},
+    io,
+};
 
 use crate::{
     common,
@@ -22,11 +25,48 @@ pub fn p1(filename: &str) -> io::Result<Coord> {
         .map(|l| l.unwrap().to_string())
         .collect();
     let codes = parse(input);
-    let results = process(codes, "SHOVEL");
-    Ok(results)
+    let results = resolve_map(codes);
+    if let Some(Located(shovel)) = results.get("SHOVEL") {
+        return Ok(*shovel);
+    }
+    panic!("solution failed to resolve")
 }
 pub fn p2(filename: &str) -> io::Result<Coord> {
-    todo!("day 7 p 2, {}", filename)
+    let input = common::read_lines(filename)
+        .expect("File read error")
+        .map(|l| l.unwrap().to_string())
+        .collect();
+    let codes = parse(input);
+    let results = resolve_map(codes);
+    fun_name(results).unwrap()
+}
+
+fn fun_name(results: HashMap<String, LocationData>) -> Option<Result<Coord, io::Error>> {
+    println!("{results:?}");
+
+    println!("mapped {}", results.iter().len());
+    let locations: HashSet<Coord> = results
+        .values()
+        .filter_map(|f| match f {
+            Located(l) => Some(*l),
+            _ => None,
+        })
+        .collect();
+    println!("located {}", locations.iter().len());
+    let offsets = [
+        Coord(0, 0),
+        Coord(1, 1),
+        Coord(1, -1),
+        Coord(-1, 1),
+        Coord(-1, -1),
+    ];
+
+    for coord in locations.iter() {
+        if offsets.iter().all(|d| locations.contains(&coord.add(*d))) {
+            return Some(Ok(*coord));
+        }
+    }
+    None
 }
 fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
     use regex::Regex;
@@ -64,32 +104,15 @@ fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
     ret
 }
 
-fn process(instructions: HashMap<String, LocationData>, target: &str) -> Coord {
+fn resolve_map(mut instructions: HashMap<String, LocationData>) -> HashMap<String, LocationData> {
     let keys: Vec<String> = instructions.keys().map(|x| x.to_owned()).collect();
-    // trying to resolve the whole table
-    let x = resolve_map(instructions, target, keys);
-    if let Located(result) = x[target] {
-        return result;
-    }
-    panic!()
-}
-
-fn resolve_map(
-    mut instructions: HashMap<String, LocationData>,
-    target: &str,
-    keys: Vec<String>,
-) -> HashMap<String, LocationData> {
     let mut keep_going = true;
     while keep_going {
         keep_going = false;
         for key in &keys {
             if let Some(v) = &instructions.get(key) {
                 match v {
-                    Located(_) => {
-                        if key == target {
-                            return instructions;
-                        }
-                    }
+                    Located(_) => (),
                     Delta(source_key, diff) => {
                         if let Some(value) = instructions.get(source_key)
                             && let LocationData::Located(source) = value
@@ -131,20 +154,21 @@ mod tests_p1 {
     #[test]
     fn process_program_example_one() {
         let input = r#"
-                A is at 10606,13707
-                B is +17,-161 from A
-                C is -91,+60 from D
-                E is at 10379,13888
-                G is +0,-0 from H
-                SHOVEL is between F and C
-                F is at 9960,13817
-                D is between E and B
-                "#
+            A is at 10606,13707
+            B is +17,-161 from A
+            C is -91,+60 from D
+            E is at 10379,13888
+            G is +0,-0 from H
+            SHOVEL is between F and C
+            F is at 9960,13817
+            D is between E and B
+            "#
         .split("\n")
         .map(|x| x.trim().to_string())
         .collect();
         let codes = parse(input);
-        let results = process(codes, "SHOVEL");
-        assert_eq!(results, coords::Coord(10185, 13797))
+        let results = resolve_map(codes);
+        let location_data = Some(&LocationData::Located(coords::Coord(10185, 13797)));
+        assert_eq!(results.get("SHOVEL"), location_data);
     }
 }

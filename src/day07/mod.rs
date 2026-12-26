@@ -1,6 +1,6 @@
 use std::{
     collections::{HashMap, HashSet},
-    io,
+    io, panic,
 };
 
 use crate::{
@@ -31,6 +31,7 @@ pub fn p1(filename: &str) -> io::Result<Coord> {
     }
     panic!("solution failed to resolve")
 }
+
 pub fn p2(filename: &str) -> io::Result<Coord> {
     let input = common::read_lines(filename)
         .expect("File read error")
@@ -38,36 +39,12 @@ pub fn p2(filename: &str) -> io::Result<Coord> {
         .collect();
     let codes = parse(input);
     let results = resolve_map(codes);
-    fun_name(results).unwrap()
-}
-
-fn fun_name(results: HashMap<String, LocationData>) -> Option<Result<Coord, io::Error>> {
-    println!("{results:?}");
-
-    println!("mapped {}", results.iter().len());
-    let locations: HashSet<Coord> = results
-        .values()
-        .filter_map(|f| match f {
-            Located(l) => Some(*l),
-            _ => None,
-        })
-        .collect();
-    println!("located {}", locations.iter().len());
-    let offsets = [
-        Coord(0, 0),
-        Coord(1, 1),
-        Coord(1, -1),
-        Coord(-1, 1),
-        Coord(-1, -1),
-    ];
-
-    for coord in locations.iter() {
-        if offsets.iter().all(|d| locations.contains(&coord.add(*d))) {
-            return Some(Ok(*coord));
-        }
+    if let Some(Located(x)) = results.get("X") {
+        return Ok(*x);
     }
-    None
+    panic!("solution failed to resolve")
 }
+
 fn parse(input: Vec<String>) -> HashMap<String, LocationData> {
     use regex::Regex;
     let re = Regex::new(r"^(.+) is (.*)(from|between|at) (\w+)( and )*(.*)$").unwrap();
@@ -134,6 +111,7 @@ fn resolve_map(mut instructions: HashMap<String, LocationData>) -> HashMap<Strin
                             instructions.insert(key.to_string(), Located(new_location));
                         }
                     }
+                    LocationData::Reflect(_, _) => todo!(),
                 }
             }
         }
@@ -146,6 +124,7 @@ pub enum LocationData {
     Located(Coord),
     Between(String, String),
     Delta(String, coords::Coord),
+    Reflect(String, String),
 }
 
 #[cfg(test)]

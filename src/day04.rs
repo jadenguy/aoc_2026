@@ -9,48 +9,45 @@ pub fn main(filename: &str) {
 pub fn p1(filename: &str) -> io::Result<usize> {
     let sum: usize = common::read_lines(filename)
         .expect("test data missing")
-        .map(|line| line.unwrap().trim().to_string())
-        .map(|a| calculate_minimum_length_repeating_set(&a))
+        .map(|l| l.unwrap().trim().to_string())
+        .map(|s| calculate_minimum_length_repeating_set(&s))
         .sum();
     Ok(sum)
 }
 pub fn p2(filename: &str) -> io::Result<usize> {
-    let map: Vec<String> = common::read_lines(filename)
+    let new_map = common::read_lines(filename)
         .expect("test data missing")
-        .map(|line| line.unwrap().trim().to_string())
-        .collect();
-    let new_map = map.join("");
+        .map(|l| l.unwrap().trim().to_string())
+        .collect::<Vec<_>>()
+        .join("");
     Ok(calculate_minimum_length_repeating_set(&new_map))
 }
 fn calculate_minimum_length_repeating_set(barcode: &str) -> usize {
-    // println!("{}", barcode);
-    let barcode_len = barcode.len();
     let chars: Vec<char> = barcode.chars().collect();
+    let barcode_len = chars.len();
+
     for segment_len in 1..barcode_len {
+        let mut substring: Vec<char> = chars[..segment_len].to_vec();
         let mut success = true;
-        let mut substring: Vec<char> = chars.iter().copied().take(segment_len).collect();
-        // println!(" {:?}", substring);
-        'char_check: for char_index in segment_len..barcode_len {
-            if substring[char_index % segment_len] == '?' {
-                substring[char_index % segment_len] = chars[char_index];
-            } else if chars[char_index] == '?' {
-            } else if substring[char_index % segment_len] != chars[char_index] {
-                // println!(
-                //     "  {} doesn't match {} at position {}",
-                //     substring[char_index % segment_len],
-                //     chars[char_index],
-                //     char_index
-                // );
-                success = false;
-                break 'char_check;
+
+        for (i, &c) in chars.iter().enumerate().skip(segment_len) {
+            let idx = i % segment_len;
+            match (substring[idx], c) {
+                ('?', _) => substring[idx] = c,
+                (_, '?') => {}
+                (sc, cc) if sc == cc => {}
+                _ => {
+                    success = false;
+                    break;
+                }
             }
         }
+
         if success {
-            // println!("  {} found substring! {:?}", segment_len, substring);
             return segment_len;
         }
     }
-    // println!("  {} full string only :(", barcode_len);
+
     barcode_len
 }
 

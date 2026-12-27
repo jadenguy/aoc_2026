@@ -1,5 +1,6 @@
 use std::{collections::HashSet, io};
 
+use once_cell::sync::Lazy;
 use regex::Regex;
 
 use crate::common;
@@ -19,9 +20,7 @@ pub fn p2(filename: &str) -> io::Result<usize> {
         .map(|a| find_possible_numbers_under_four_digits(&a))
         .sum())
 }
-fn get_data(
-    filename: &str,
-) -> impl Iterator<Item = String> {
+fn get_data(filename: &str) -> impl Iterator<Item = String> {
     common::read_lines(filename)
         .expect("test data missing")
         .take(1)
@@ -77,10 +76,7 @@ fn find_possible_numbers_in_three_presses(button_definitions: &str) -> usize {
 }
 
 fn parse_button_set(button_definitions: &str) -> Vec<ButtonDefs> {
-    button_definitions
-        .split(" ")
-        .map(parse_button)
-        .collect()
+    button_definitions.split(" ").map(parse_button).collect()
 }
 
 fn parse_button(button_string: &str) -> ButtonDefs {
@@ -89,8 +85,9 @@ fn parse_button(button_string: &str) -> ButtonDefs {
     } else if "[bksp]" == button_string {
         ButtonDefs::Backspace
     } else {
-        let re = Regex::new(r"(\[[^\d]*)(\d*)[^\d]*(\d*)(\])").unwrap();
-        if let Some(caps) = re.captures(button_string) {
+        static RE: Lazy<Regex> =
+            Lazy::new(|| Regex::new(r"(\[[^\d]*)(\d*)[^\d]*(\d*)(\])").unwrap());
+        if let Some(caps) = RE.captures(button_string) {
             let x = caps[2].parse::<usize>().unwrap();
 
             if let Ok(y) = caps[3].parse::<usize>() {

@@ -99,7 +99,8 @@ mod tests_p1 {
         pattern
             .split("\n")
             .skip(1)
-            .map(|a| calculate_minimum_length_repeating_set(a.trim()))
+            .map(|x| x.trim())
+            .map(calculate_minimum_length_repeating_set)
             .sum()
     }
     fn process_2(pattern: &str) -> usize {

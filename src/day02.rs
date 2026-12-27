@@ -22,7 +22,7 @@ fn rearrange(line_res: &str) -> String {
     for color in line_res.chars() {
         *color_frequency.entry(color).or_insert(0) += 1;
     }
-    let mut result: Vec<char> = vec![];
+    let mut result: Vec<char> = Vec::new();
     // Reversed pattern, then bring 'r' to front.
     let mut chars: Vec<char> = PATH_PATTERN_STR.chars().rev().collect();
     if let Some(pos) = chars.iter().position(|c| *c == 'r') {

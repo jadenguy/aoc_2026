@@ -62,7 +62,7 @@ fn find_orthogonal_squares(positions: HashSet<Position>) -> usize {
         let top_rights: Vec<Position> = positions
             .iter()
             .filter(|tr| tr.row == top_left.row && tr.column > top_left.column)
-            .map(|&p| p)
+            .copied()
             .collect();
         for top_right in top_rights {
             candidates.clear();
@@ -94,7 +94,7 @@ fn find_all_squares(positions: HashSet<Position>) -> usize {
         let top_rights: Vec<Position> = positions
             .iter()
             .filter(|tr| tr.row >= top_left.row && tr.column > top_left.column)
-            .map(|&p| p)
+            .copied()
             .collect();
         for top_right in top_rights {
             let row_offset = top_right.row - top_left.row;
@@ -151,7 +151,7 @@ mod tests_p1 {
     }
     #[test]
     fn process_program_example_three() {
-        const PATTERN: &'static str = r#"
+        const PATTERN: &str = r#"
             #####
             #####
             #####

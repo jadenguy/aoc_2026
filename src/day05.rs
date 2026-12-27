@@ -21,10 +21,7 @@ pub fn p2(filename: &str) -> io::Result<usize> {
 }
 fn get_data(
     filename: &str,
-) -> std::iter::Map<
-    std::iter::Take<io::Lines<io::BufReader<std::fs::File>>>,
-    impl FnMut(Result<String, io::Error>) -> String,
-> {
+) -> impl Iterator<Item = String> {
     common::read_lines(filename)
         .expect("test data missing")
         .take(1)
@@ -82,7 +79,7 @@ fn find_possible_numbers_in_three_presses(button_definitions: &str) -> usize {
 fn parse_button_set(button_definitions: &str) -> Vec<ButtonDefs> {
     button_definitions
         .split(" ")
-        .map(|b| parse_button(b))
+        .map(parse_button)
         .collect()
 }
 

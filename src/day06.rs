@@ -80,7 +80,7 @@ fn find_center_of_square_network(data: HashMap<usize, Vec<usize>>) -> usize {
                 check_next.insert(*child, child_weight);
             }
         }
-        generation_size = check_next.iter().count();
+        generation_size = check_next.len();
         check = check_next;
         // println!("{} {:?}", generation_size, best)
     }

@@ -88,9 +88,9 @@ fn parse_button_set(button_definitions: &str) -> Vec<ButtonDefs> {
 
 fn parse_button(button_string: &str) -> ButtonDefs {
     if "[oct]" == button_string {
-        return ButtonDefs::Oct;
+        ButtonDefs::Oct
     } else if "[bksp]" == button_string {
-        return ButtonDefs::Backspace;
+        ButtonDefs::Backspace
     } else {
         let re = Regex::new(r"(\[[^\d]*)(\d*)[^\d]*(\d*)(\])").unwrap();
         if let Some(caps) = re.captures(button_string) {

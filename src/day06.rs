@@ -47,7 +47,7 @@ fn find_center_of_square_network(data: HashMap<usize, Vec<usize>>) -> usize {
     // every child node from a bredth first search, adding a path count score to
     // find the cell with the most paths for the generation, and check that the
     // generation is the sqrt of the node count.
-    let node_count = graph.iter().count();
+    let node_count = graph.len();
     let corners: Vec<usize> = graph
         .iter()
         .filter(|e| e.1.len() == 2)
@@ -126,8 +126,8 @@ fn bfs_distances(graph: &HashMap<usize, Vec<usize>>, start: usize) -> HashMap<us
         let d = dist[&curr];
         if let Some(neighbors) = graph.get(&curr) {
             for &next in neighbors {
-                if !dist.contains_key(&next) {
-                    dist.insert(next, d + 1);
+                if let std::collections::hash_map::Entry::Vacant(e) = dist.entry(next) {
+                    e.insert(d + 1);
                     queue.push_back(next);
                 }
             }
@@ -149,10 +149,14 @@ fn coord_from_distances(d_a: i64, d_b: i64, s: i64) -> Coord {
 fn transform_d4(p: Coord, s: i64, sym: u8) -> Coord {
     let Coord(x, y) = p;
     let (rx, ry) = match sym % 4 {
-        0 => (x, y),         // 0°
-        1 => (s - y, x),     // 90° CCW
-        2 => (s - x, s - y), // 180°
-        3 => (y, s - x),     // 270° CCW
+        0 => (x, y),
+        // 0°
+        1 => (s - y, x),
+        // 90° CCW
+        2 => (s - x, s - y),
+        // 180°
+        3 => (y, s - x),
+        // 270° CCW
         _ => unreachable!(),
     };
     if sym >= 4 {

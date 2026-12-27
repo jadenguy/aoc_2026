@@ -32,22 +32,24 @@ struct Position {
 fn parse(data: Vec<String>) -> HashSet<Position> {
     let mut positions: HashSet<Position> = HashSet::new();
     let mut side_length: i64 = 0;
-    let mut row = 0;
+    let _row = 0;
     let mut column = 0;
-    for line in data.iter() {
+    for (row, line) in data.iter().enumerate() {
         let line = line.trim();
         if side_length == 0 {
             side_length = line.len() as i64;
         }
         for char in line.chars() {
-            let cell = Position { row, column };
+            let cell = Position {
+                row: row as i64,
+                column: column as i64,
+            };
             if char == '#' {
                 positions.insert(cell);
             }
             column += 1;
         }
 
-        row += 1;
         column = 0;
     }
     positions
@@ -60,7 +62,7 @@ fn find_orthogonal_squares(positions: HashSet<Position>) -> usize {
         let top_rights: Vec<Position> = positions
             .iter()
             .filter(|tr| tr.row == top_left.row && tr.column > top_left.column)
-            .map(|&p| p.clone())
+            .map(|&p| p)
             .collect();
         for top_right in top_rights {
             candidates.clear();
@@ -92,7 +94,7 @@ fn find_all_squares(positions: HashSet<Position>) -> usize {
         let top_rights: Vec<Position> = positions
             .iter()
             .filter(|tr| tr.row >= top_left.row && tr.column > top_left.column)
-            .map(|&p| p.clone())
+            .map(|&p| p)
             .collect();
         for top_right in top_rights {
             let row_offset = top_right.row - top_left.row;

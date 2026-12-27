@@ -28,7 +28,7 @@ fn calculate_minimum_length_repeating_set(barcode: &str) -> usize {
     let chars: Vec<char> = barcode.chars().collect();
     for segment_len in 1..barcode_len {
         let mut success = true;
-        let mut substring: Vec<char> = chars.iter().map(|c| c.clone()).take(segment_len).collect();
+        let mut substring: Vec<char> = chars.iter().copied().take(segment_len).collect();
         // println!(" {:?}", substring);
         'char_check: for char_index in segment_len..barcode_len {
             if substring[char_index % segment_len] == '?' {

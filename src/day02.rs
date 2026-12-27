@@ -8,9 +8,9 @@ pub fn main(filename: &str) {
 }
 
 pub fn p2(filename: &str) -> io::Result<usize> {
-    let mut iter = common::read_lines(filename)?;
+    let iter = common::read_lines(filename)?;
 
-    while let Some(line_res) = iter.next() {
+    for line_res in iter {
         let new_program = rearrange(&line_res?);
         return Ok(process_program(&new_program));
     }
@@ -39,8 +39,8 @@ fn rearrange(line_res: &str) -> String {
     result.iter().collect()
 }
 pub fn p1(filename: &str) -> io::Result<usize> {
-    let mut iter = common::read_lines(filename)?;
-    while let Some(line_res) = iter.next() {
+    let iter = common::read_lines(filename)?;
+    for line_res in iter {
         return Ok(process_program(&line_res?));
     }
     panic!("this shouldn't happen")

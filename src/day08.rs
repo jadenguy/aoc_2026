@@ -31,6 +31,13 @@ fn parse(data: &Vec<String>) -> Machine {
         seed: String::new(),
         start: 0,
         length: 0,
+        let tmp_dir = std::env::temp_dir();
+        let file_path = tmp_dir.join("day08_test_input.txt");
+        std::fs::write(&file_path, "Seed: abcde\nPassword start: 60\nPassword length: 8\n")
+            .expect("Failed to write test file");
+
+        let output = p1(file_path.to_str().unwrap()).expect("p1 failed");
+        assert_eq!(output, "dceacbed");
     }
 }
 

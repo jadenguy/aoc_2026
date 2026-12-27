@@ -6,7 +6,8 @@ use regex::Regex;
 
 pub fn main(filename: &str) {
     println!("Day 6 part 1: {}", p1(filename).expect("File read error"));
-    println!("Day 6 part 2: {:?}", p2(filename).expect("File read error"));
+    let p2 = p2(filename).expect("File read error");
+    println!("Day 6 part 2: {},{}", p2.0, p2.1);
 }
 pub fn p1(filename: &str) -> io::Result<usize> {
     let data: Vec<String> = common::read_lines(filename)?.map(|l| l.unwrap()).collect();

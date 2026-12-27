@@ -7,16 +7,37 @@ pub fn main(filename: &str) {
     println!("Day 8 part 2: {}", p2(filename).expect("File read error"));
 }
 pub fn p1(filename: &str) -> io::Result<&str> {
-    todo!("p1 {filename}")
+    let data: Vec<String> = common::read_lines(filename)?
+        .map(|l| l.unwrap())
+        .collect();
+    let machine = parse(&data);
+    let result = process(&machine).to_owned();
+    Ok(Box::leak(result.into_boxed_str()))
 }
 pub fn p2(filename: &str) -> io::Result<&str> {
     // let data: Vec<String> = common::read_lines(filename)?.map(|l| l.unwrap()).collect();
     todo!("p2 {filename}")
 }
 struct Machine {
-    Seed: String,
-    Start: usize,
-    Length: usize,
+    seed: String,
+    start: usize,
+    length: usize,
+}
+
+// Placeholder: parse the input lines into a Machine struct
+fn parse(data: &Vec<String>) -> Machine {
+    // TODO: Implement parsing logic
+    Machine {
+        seed: String::new(),
+        start: 0,
+        length: 0,
+    }
+}
+
+// Placeholder: process a Machine and return a string slice
+fn process(machine: &Machine) -> &str {
+    // TODO: Implement processing logic
+    ""
 }
 #[cfg(test)]
 mod tests_p1 {
@@ -32,9 +53,6 @@ mod tests_p1 {
         .skip(1)
         .map(|x| x.trim().to_string())
         .collect();
-        // write a method in the main mod called parse that returns a struct called a Machine
-        // write a method in the main mod called process that takes the machine and returns an &str
-        let expected = "dceacbed";
-        // compare output of the expected with the above value.
-    }
+         let expected = "dceacbed";
+   }
 }
